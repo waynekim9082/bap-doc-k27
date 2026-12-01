@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>브로더파트너즈 문서</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#002241,#04335d);color:#fff;font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{width:min(26rem,100% - 3rem)}
+.k{font-size:.75rem;font-weight:700;letter-spacing:.16em;color:#ee6d4a;margin-bottom:1rem}
+h1{font-size:1.7rem;line-height:1.35;margin:0 0 .6rem;letter-spacing:-.02em}
+p{margin:0 0 2rem;color:#b9c9da;font-size:.95rem;line-height:1.6}
+form{display:flex;gap:.6rem}
+input{flex:1;min-width:0;padding:.9rem 1rem;border:1px solid rgba(255,255,255,.3);border-radius:.4rem;background:rgba(255,255,255,.08);color:#fff;font-size:1rem}
+input:focus{outline:2px solid #ee6d4a;outline-offset:1px}
+button{padding:.9rem 1.4rem;border:0;border-radius:.4rem;background:#ee6d4a;color:#fff;font-size:1rem;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+#m{min-height:1.5rem;margin-top:1rem;font-size:.9rem;color:#ffb9a6}
+</style></head><body>
+<main>
+ <div class="k">BRODEUR PARTNERS</div>
+ <h1>열람 비밀번호를 입력해 주세요</h1>
+ <p>이 문서는 받으신 분만 볼 수 있도록 비밀번호로 보호하고 있습니다.</p>
+ <form id="f"><input id="p" type="password" autocomplete="off" autofocus aria-label="비밀번호" placeholder="비밀번호"><button id="b">열기</button></form>
+ <div id="m" role="alert"></div>
+</main>
+<script>
+const f=document.getElementById('f'),p=document.getElementById('p'),b=document.getElementById('b'),m=document.getElementById('m');
+let buf;
+async function unlock(pw){
+ if(!buf){const r=await fetch('data.bin');if(!r.ok)throw new Error('load');buf=new Uint8Array(await r.arrayBuffer())}
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:buf.slice(0,16),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(16,28)},key,buf.slice(28));
+ const html=new TextDecoder().decode(pt);
+ document.open();document.write(html);document.close();
+}
+f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;m.textContent='문서를 여는 중입니다.';
+ try{await unlock(p.value)}catch(err){b.disabled=false;m.textContent=err.message==='load'?'문서를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.':'비밀번호가 맞지 않습니다. 다시 입력해 주세요.';p.select()}});
+</script>
+</body></html>
